@@ -25,6 +25,23 @@
 			"group": "build",
 			"isBackground": true,
 			"problemMatcher": ["$tsc-watch"]
+		},
+		{
+			"label": "snow: dev bundle (fast)",
+			"type": "shell",
+			"command": "node scripts/dev-bundle.mjs",
+			"group": "build",
+			"problemMatcher": [],
+			"detail": "esbuild 直接从 TS 源码打包（跳过 tsc，约 1.5 秒），并生成 sourcemap 供断点调试"
+		},
+		{
+			"label": "snow: dev bundle watch",
+			"type": "shell",
+			"command": "node scripts/dev-bundle.mjs --watch",
+			"group": "build",
+			"isBackground": true,
+			"problemMatcher": [],
+			"detail": "监听源码变更并自动重新打包（改完代码需重启调试进程）"
 		}
 	]
 }

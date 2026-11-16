@@ -2,44 +2,88 @@
 	"version": "0.2.0",
 	"configurations": [
 		{
-			"name": "Debug CLI (ts-node)",
-			"type": "node",
-			"request": "launch",
-			"runtimeExecutable": "node",
-			"runtimeArgs": ["--loader", "ts-node/esm"],
-			"args": ["${workspaceFolder}/source/cli.tsx"],
-			"cwd": "${workspaceFolder}",
-			"console": "integratedTerminal",
-			"internalConsoleOptions": "neverOpen",
-			"skipFiles": ["<node_internals>/**"],
-			"env": {
-				"TS_NODE_PROJECT": "${workspaceFolder}/tsconfig.json"
-			}
-		},
-		{
-			"name": "Debug CLI (built)",
+			"name": "Snow Dev: 调试（隔离配置 + 快速打包）",
 			"type": "node",
 			"request": "launch",
 			"program": "${workspaceFolder}/bundle/cli.mjs",
 			"cwd": "${workspaceFolder}",
 			"console": "integratedTerminal",
 			"internalConsoleOptions": "neverOpen",
-			"preLaunchTask": "npm: build",
-			"skipFiles": ["<node_internals>/**"]
+			"runtimeArgs": ["--enable-source-maps"],
+			"args": ["--dev"],
+			"preLaunchTask": "snow: dev bundle (fast)",
+			"env": {
+				"SNOW_CONFIG_DIR": "${env:USERPROFILE}/.snow-dev",
+				"SNOW_DEV_MODE": "true",
+				"NODE_ENV": "development"
+			},
+			"sourceMaps": true,
+			"outFiles": ["${workspaceFolder}/bundle/cli.mjs"],
+			"autoAttachChildProcesses": false,
+			"skipFiles": ["<node_internals>/**", "**/node_modules/**"]
 		},
 		{
-			"name": "Debug Current File (ts-node)",
+			"name": "Snow Dev: 调试（自定义参数）",
 			"type": "node",
 			"request": "launch",
-			"runtimeArgs": ["--loader", "ts-node/esm"],
-			"args": ["${relativeFile}"],
+			"program": "${workspaceFolder}/bundle/cli.mjs",
 			"cwd": "${workspaceFolder}",
 			"console": "integratedTerminal",
 			"internalConsoleOptions": "neverOpen",
-			"skipFiles": ["<node_internals>/**"],
+			"runtimeArgs": ["--enable-source-maps"],
+			"args": ["--dev", "${input:snowArgs}"],
+			"preLaunchTask": "snow: dev bundle (fast)",
 			"env": {
-				"TS_NODE_PROJECT": "${workspaceFolder}/tsconfig.json"
-			}
+				"SNOW_CONFIG_DIR": "${env:USERPROFILE}/.snow-dev",
+				"SNOW_DEV_MODE": "true",
+				"NODE_ENV": "development"
+			},
+			"sourceMaps": true,
+			"outFiles": ["${workspaceFolder}/bundle/cli.mjs"],
+			"autoAttachChildProcesses": false,
+			"skipFiles": ["<node_internals>/**", "**/node_modules/**"]
+		},
+		{
+			"name": "Snow Dev: 调试当前文件（无调试器附加）",
+			"type": "node",
+			"request": "launch",
+			"program": "${file}",
+			"cwd": "${workspaceFolder}",
+			"console": "integratedTerminal",
+			"internalConsoleOptions": "neverOpen",
+			"runtimeArgs": ["--enable-source-maps"],
+			"env": {
+				"SNOW_CONFIG_DIR": "${env:USERPROFILE}/.snow-dev",
+				"SNOW_DEV_MODE": "true"
+			},
+			"skipFiles": ["<node_internals>/**"]
+		},
+		{
+			"name": "Snow Dev: 调试（全量构建 bundle）",
+			"type": "node",
+			"request": "launch",
+			"program": "${workspaceFolder}/bundle/cli.mjs",
+			"cwd": "${workspaceFolder}",
+			"console": "integratedTerminal",
+			"internalConsoleOptions": "neverOpen",
+			"runtimeArgs": ["--enable-source-maps"],
+			"args": ["--dev"],
+			"preLaunchTask": "npm: build",
+			"env": {
+				"SNOW_CONFIG_DIR": "${env:USERPROFILE}/.snow-dev",
+				"SNOW_DEV_MODE": "true"
+			},
+			"sourceMaps": true,
+			"outFiles": ["${workspaceFolder}/bundle/cli.mjs"],
+			"skipFiles": ["<node_internals>/**", "**/node_modules/**"]
+		}
+	],
+	"inputs": [
+		{
+			"id": "snowArgs",
+			"type": "promptString",
+			"description": "传给 Snow CLI 的启动参数（例如 --yolo 或 -c）",
+			"default": ""
 		}
 	]
 }
