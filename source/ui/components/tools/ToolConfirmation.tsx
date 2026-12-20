@@ -3,6 +3,7 @@ import {Box, Text, useInput, useStdout} from 'ink';
 import TextInput from 'ink-text-input';
 import SelectInput from 'ink-select-input';
 import {isSensitiveCommand} from '../../../utils/execution/sensitiveCommandManager.js';
+import {analyzeSensitiveCommandTargets} from '../../../utils/execution/sensitiveCommandTargets.js';
 import {
 	evaluateSensitiveCommandGate,
 	type SensitiveCommandGateResult,
@@ -27,6 +28,8 @@ const log = logger.child('ui:components');
 export type ConfirmationResult =
 	| 'approve'
 	| 'approve_always'
+	// 敏感命令：仅对本次命中的目标目录授权，之后同一命令在该目录（含子目录）下不再询问
+	| 'approve_directory_always'
 	| 'reject'
 	| {type: 'reject_with_reply'; reason: string};
 
@@ -181,6 +184,38 @@ export default function ToolConfirmation({
 
 		return {isSensitive: false};
 	}, [toolName, toolArguments]);
+
+	// 敏感命令的目标目录解析结果：用于「此命令在该目录下不再询问」的授权项。
+	// 只有能静态解析出明确目录（如 `rm -rf ./build`）时才提供该选项，
+	// 通配符 / 变量 / 根目录 / 混合命令等高危写法一律不提供，避免一次点击放行过多路径。
+	const sensitiveTargets = useMemo(() => {
+		if (!sensitiveCommandCheck.isSensitive || !toolArguments) {
+			return {tool: '', directories: [] as string[], grantEligible: false};
+		}
+
+		try {
+			const parsed = JSON.parse(toolArguments);
+			const command = parsed.command;
+			if (typeof command !== 'string' || !command.trim()) {
+				return {tool: '', directories: [] as string[], grantEligible: false};
+			}
+
+			// 相对路径按命令实际执行目录解析，缺省回落到当前进程目录
+			const executionDirectory =
+				typeof parsed.workingDirectory === 'string' &&
+				parsed.workingDirectory.trim()
+					? parsed.workingDirectory
+					: process.cwd();
+
+			return analyzeSensitiveCommandTargets(command, executionDirectory);
+		} catch (e) {
+			log.debug('Failed to analyze sensitive command target directories', {
+				toolName,
+				error: e instanceof Error ? e.message : String(e),
+			});
+			return {tool: '', directories: [] as string[], grantEligible: false};
+		}
+	}, [sensitiveCommandCheck.isSensitive, toolArguments, toolName]);
 
 	// 决策模型辅助判定所需的输入（命令文本 + AI 写的说明）。
 	const sensitiveGateInput = useMemo(() => {
@@ -740,8 +775,23 @@ export default function ToolConfirmation({
 			},
 		];
 
-		// Only show "Always approve" if NOT a sensitive command
-		if (!sensitiveCommandCheck.isSensitive) {
+		// 敏感命令：提供「此命令在该目录下不再询问」的目录级授权选项。
+		// 只在能解析出明确目标目录、且命令结构足够简单时展示（目录可能多项）。
+		if (sensitiveCommandCheck.isSensitive) {
+			if (
+				sensitiveTargets.grantEligible &&
+				sensitiveTargets.directories.length > 0
+			) {
+				baseItems.push({
+					label: t.toolConfirmation.approveDirectoryAlways.replace(
+						'{directories}',
+						sensitiveTargets.directories.join(', '),
+					),
+					value: 'approve_directory_always',
+				});
+			}
+		} else {
+			// Only show "Always approve" if NOT a sensitive command
 			baseItems.push({
 				label: t.toolConfirmation.alwaysApprove,
 				value: 'approve_always',
@@ -759,7 +809,7 @@ export default function ToolConfirmation({
 		});
 
 		return baseItems;
-	}, [sensitiveCommandCheck.isSensitive, t]);
+	}, [sensitiveCommandCheck.isSensitive, sensitiveTargets.directories, t]);
 
 	useInput((_input, key) => {
 		if (key.tab && !hasSelected && !showRejectInput) {
@@ -847,6 +897,21 @@ export default function ToolConfirmation({
 										{sensitiveCommandCheck.matchedCommand?.pattern}
 									</Text>
 								</Box>
+
+								{/* 解析出的操作目录：让用户在授权前确认这次真正影响哪些路径 */}
+								{sensitiveTargets.directories.length > 0 ? (
+									<Box flexDirection="column">
+										<Text dimColor>
+											{t.toolConfirmation.sensitiveTargetDirectories}
+										</Text>
+										{sensitiveTargets.directories.map(directory => (
+											<Text key={directory} color="white">
+												{'  '}
+												{directory}
+											</Text>
+										))}
+									</Box>
+								) : null}
 							</Box>
 
 							<Box paddingX={1} paddingY={0}>

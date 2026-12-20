@@ -536,7 +536,10 @@ class SSEManager {
 					}
 				} catch (err) {
 					// 记录解析诊断信息
-					log.debug('Failed to parse arguments for sensitive command check:', err);
+					log.debug(
+						'Failed to parse arguments for sensitive command check:',
+						err,
+					);
 				}
 			}
 
@@ -552,6 +555,35 @@ class SSEManager {
 					value: 'approve_always',
 					label: 'Always approve',
 				});
+			} else {
+				// 敏感命令：若目标目录可静态解析，提供「该目录下不再询问」选项
+				try {
+					const args = JSON.parse(toolCall.function.arguments);
+					const {
+						extractCommandContext,
+						analyzeSensitiveCommandTargetDirectories,
+					} = await import('../execution/sensitiveCommandDirectoryGrants.js');
+					const context = extractCommandContext(args);
+					const directories = context
+						? analyzeSensitiveCommandTargetDirectories(
+								context.command,
+								context.executionDirectory,
+						  )
+						: [];
+
+					if (directories.length > 0) {
+						availableOptions.push({
+							value: 'approve_directory_always',
+							label: `Approve for ${directories.join(', ')}`,
+						});
+					}
+				} catch (err) {
+					// 解析失败时保持普通选项，不影响确认流程
+					log.debug(
+						'Failed to analyze sensitive command target directories for SSE options',
+						err,
+					);
+				}
 			}
 
 			availableOptions.push(
@@ -584,7 +616,10 @@ class SSEManager {
 				}
 			} catch (err) {
 				// Hook 执行失败时回退到客户端交互
-				log.debug('Tool confirmation hook execution failed, falling back to client interaction:', err);
+				log.debug(
+					'Tool confirmation hook execution failed, falling back to client interaction:',
+					err,
+				);
 			}
 
 			// 发送工具确认请求
@@ -720,7 +755,10 @@ class SSEManager {
 				});
 			} else {
 				// 其他错误继续抛出，由外层的 handleClientMessage 处理
-				log.debug('Unhandled conversation execution error in SSE manager:', error);
+				log.debug(
+					'Unhandled conversation execution error in SSE manager:',
+					error,
+				);
 				throw error;
 			}
 		}

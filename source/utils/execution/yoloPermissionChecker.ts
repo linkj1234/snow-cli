@@ -27,6 +27,7 @@ export interface YoloPermissionResult {
  * 1. 如果未开启 YOLO 模式 -> 始终需要确认。
  * 2. 如果开启 YOLO 模式 -> 默认自动批准，但对 terminal-execute 工具进行额外检查。
  * 3. 如果是 terminal-execute 且包含敏感命令 -> 强制需要确认 (isSensitive=true)。
+ * 4. 例外：该敏感命令的目标目录已被用户「此目录下不再询问」授权过 -> 直接放行。
  *
  * @param toolName - 工具名称 (如 'filesystem-read', 'terminal-execute')
  * @param toolArgs - 工具参数对象
@@ -58,9 +59,14 @@ export async function checkYoloPermission(
 			if (toolArgs && toolArgs.command) {
 				const sensitiveCheck = isSensitiveCommand(toolArgs.command);
 				if (sensitiveCheck.isSensitive) {
-					needsConfirmation = true; // 发现敏感命令，覆盖默认行为，强制要求确认
-					isSensitive = true; // 标记为敏感操作
-					matchedCommand = sensitiveCheck.matchedCommand;
+					// 目录级授权检查：命中敏感规则但目标目录已被用户显式授权时放行
+					const granted = await isSensitiveCommandGrantedForDirectory(toolArgs);
+
+					if (!granted) {
+						needsConfirmation = true; // 发现敏感命令，覆盖默认行为，强制要求确认
+						isSensitive = true; // 标记为敏感操作
+						matchedCommand = sensitiveCheck.matchedCommand;
+					}
 				}
 			}
 		} catch (error) {
@@ -76,6 +82,26 @@ export async function checkYoloPermission(
 		isSensitive,
 		matchedCommand,
 	};
+}
+
+/**
+ * 判断 terminal-execute 的敏感命令是否已被「目录级授权」覆盖。
+ *
+ * 授权表存放在项目根目录的 `.snow/permissions.json`；命令中的相对路径按
+ * 命令自身的 workingDirectory 解析。任何解析失败都返回 false（保持确认）。
+ */
+async function isSensitiveCommandGrantedForDirectory(
+	toolArgs: any,
+): Promise<boolean> {
+	const {extractCommandContext, isSensitiveCommandGrantedForDirectory: check} =
+		await import('./sensitiveCommandDirectoryGrants.js');
+
+	const context = extractCommandContext(toolArgs);
+	if (!context) {
+		return false;
+	}
+
+	return check(context.command, context.executionDirectory, process.cwd());
 }
 
 /**

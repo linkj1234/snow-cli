@@ -1190,11 +1190,29 @@ ${role ? `Your role: ${role}` : ''}
 						);
 						if (
 							confirmResult === 'approve' ||
-							confirmResult === 'approve_always'
+							confirmResult === 'approve_always' ||
+							confirmResult === 'approve_directory_always'
 						) {
 							approved = true;
 							if (confirmResult === 'approve_always' && addToAlwaysApproved) {
 								addToAlwaysApproved(toolName);
+							}
+							// 目录级授权：只对能静态解析出目标目录的敏感命令落盘
+							if (confirmResult === 'approve_directory_always') {
+								const {
+									extractCommandContext,
+									grantSensitiveCommandTargetDirectories,
+								} = await import(
+									'../execution/sensitiveCommandDirectoryGrants.js'
+								);
+								const context = extractCommandContext(toolArgs);
+								if (context) {
+									grantSensitiveCommandTargetDirectories(
+										context.command,
+										context.executionDirectory,
+										process.cwd(),
+									);
+								}
 							}
 						} else {
 							const feedback =

@@ -2210,6 +2210,8 @@ export const zhTW: TranslationKeys = {
 		pattern: '模式:',
 		reason: '原因:',
 		requiresConfirmation: '此命令即使在 YOLO/自動批准模式下也需要確認',
+		sensitiveTargetDirectories: '操作目錄:',
+		approveDirectoryAlways: '批准(此命令操作 {directories} 時不再詢問)',
 		arguments: '參數:',
 		commandExplanation: '命令說明:',
 		commandPagerTitle: '命令(翻頁):',

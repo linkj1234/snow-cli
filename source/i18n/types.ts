@@ -2031,6 +2031,10 @@ export type TranslationKeys = {
 		pattern: string;
 		reason: string;
 		requiresConfirmation: string;
+		/** 敏感命令解析出的目标目录（用于目录级授权） */
+		sensitiveTargetDirectories: string;
+		/** 菜单项：此命令在该目录下不再询问（{directories} 会被替换为目录列表） */
+		approveDirectoryAlways: string;
 		arguments: string;
 		commandExplanation: string;
 		commandPagerTitle: string;

@@ -2367,6 +2367,8 @@ export const en: TranslationKeys = {
 		reason: 'Reason:',
 		requiresConfirmation:
 			'This command requires confirmation even in YOLO/Always-Approved mode',
+		sensitiveTargetDirectories: 'Target directories:',
+		approveDirectoryAlways: 'Approve (do not ask again for {directories})',
 		arguments: 'Arguments:',
 		commandExplanation: 'Explanation:',
 		commandPagerTitle: 'Command (paged):',

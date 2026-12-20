@@ -99,6 +99,20 @@ export async function checkAndApproveTools(
 				}
 				continue;
 			}
+			if (confirmation === 'approve_directory_always') {
+				// 目录级授权：只为能静态解析出目标目录的敏感命令落盘，
+				// 解析失败的命令不会获得任何长期放行。
+				const {extractCommandContext, grantSensitiveCommandTargetDirectories} =
+					await import('./sensitiveCommandDirectoryGrants.js');
+				const context = extractCommandContext(args);
+				if (context) {
+					grantSensitiveCommandTargetDirectories(
+						context.command,
+						context.executionDirectory,
+						process.cwd(),
+					);
+				}
+			}
 			if (confirmation === 'approve_always') {
 				ctx.sessionApprovedTools.add(toolName);
 				if (ctx.addToAlwaysApproved) {

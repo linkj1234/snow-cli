@@ -47,6 +47,8 @@
 		"test:integration": "ava source/test/integration/**/*.ts",
 		"test:tui": "ava source/test/tui/**/*.tsx",
 		"test:run": "ava",
+		"test:sensitive-grants": "ava source/test/sensitive-command-targets.test.ts source/test/sensitive-command-directory-grants.test.ts",
+		"probe:sensitive": "node --loader=ts-node/esm --loader=./scripts/test-loader.mjs scripts/probe-sensitive-command.ts",
 		"lint": "xo",
 		"format": "prettier --write ."
 	},

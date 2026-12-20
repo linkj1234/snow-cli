@@ -605,7 +605,9 @@ class AcpManager {
 				}
 
 				const approved =
-					confirmation === 'approve' || confirmation === 'approve_always';
+					confirmation === 'approve' ||
+					confirmation === 'approve_always' ||
+					confirmation === 'approve_directory_always';
 
 				if (!approved) {
 					// 用户拒绝
